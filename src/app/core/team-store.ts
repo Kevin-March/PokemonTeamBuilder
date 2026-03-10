@@ -1,7 +1,8 @@
+import { Injectable } from "@angular/core";
 export type TeamItem = { name: string; id?: number; spriteUrl?: string | null };
-
+@Injectable({ providedIn: "root" })
 export class TeamStore {
-  private readonly key = 'pokemonTeam';
+  private readonly key = "pokemonTeam";
   private _team: TeamItem[] = [];
 
   constructor() {
@@ -11,16 +12,43 @@ export class TeamStore {
   get team(): TeamItem[] {
     return [...this._team];
   }
+  get isFull(): boolean {
+    return this._team.length >= 6;
+  }
+  has(name: string): boolean {
+    const normalized = name.trim().toLowerCase();
+    return this._team.some((t) => t.name.trim().toLowerCase() === normalized);
+  }
 
   // TODO (candidate): enforce max=6, prevent duplicates (case-insensitive), persist after change.
   add(item: TeamItem): void {
-    // intentionally naive -> tests will fail
+    // Normalizamos para evitar key sensitive cases
+    const normalized = item.name.trim().toLowerCase();
+
+    // prevenir duplicados
+    const exists = this._team.some(
+      (t) => t.name.trim().toLowerCase() === normalized
+    );
+
+    if (exists) {
+      return;
+    }
+
+    // máximo 6 pokemon
+    if (this._team.length >= 6) {
+      return;
+    }
+
+    // agregar
     this._team.push(item);
+
+    // persistir
+    this.save();
   }
 
   removeByName(name: string): void {
     const n = name.trim().toLowerCase();
-    this._team = this._team.filter(t => t.name.trim().toLowerCase() !== n);
+    this._team = this._team.filter((t) => t.name.trim().toLowerCase() !== n);
     this.save();
   }
 

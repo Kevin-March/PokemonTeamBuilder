@@ -1,7 +1,11 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
-import { PokemonDetails, PokemonSearchResult, PokemonSummary } from '../models/pokemon.models';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable, map } from "rxjs";
+import {
+  PokemonDetails,
+  PokemonSearchResult,
+  PokemonSummary,
+} from "../models/pokemon.models";
 
 type PokeApiListResponse = {
   count: number;
@@ -16,39 +20,46 @@ type PokeApiDetailResponse = {
   sprites: { front_default?: string | null };
 };
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class PokemonService {
-  private readonly baseUrl = 'https://pokeapi.co/api/v2/pokemon';
-  private readonly pageSize = 20;
+  private readonly baseUrl = "https://pokeapi.co/api/v2/pokemon";
+  private readonly defaultPageSize = 20;
 
   constructor(private http: HttpClient) {}
 
-  search(query: string, page: number): Observable<PokemonSearchResult> {
+  search(
+    query: string,
+    page: number,
+    pageSize: number = this.defaultPageSize
+  ): Observable<PokemonSearchResult> {
     const currentPage = Math.max(page || 1, 1);
-    const offset = (currentPage - 1) * this.pageSize;
-    const q = (query ?? '').trim().toLowerCase();
+    const currentPageSize = Math.max(pageSize || this.defaultPageSize, 1);
+    const offset = (currentPage - 1) * currentPageSize;
+    const q = (query ?? "").trim().toLowerCase();
 
     return this.http
-      .get<PokeApiListResponse>(`${this.baseUrl}?limit=${this.pageSize}&offset=${offset}`)
+      .get<PokeApiListResponse>(
+        `${this.baseUrl}?limit=${currentPageSize}&offset=${offset}`
+      )
       .pipe(
         map((response) => {
-          const items: PokemonSummary[] = response.results.filter((x) =>
-            !q || x.name.toLowerCase().includes(q)
+          const items: PokemonSummary[] = response.results.filter(
+            (x) => !q || x.name.toLowerCase().includes(q)
           );
 
           return {
-            query,
+            query: q,
             page: currentPage,
-            pageSize: this.pageSize,
+            pageSize: currentPageSize,
             totalApprox: response.count,
-            items
+            items,
           };
         })
       );
   }
 
   details(nameOrId: string): Observable<PokemonDetails> {
-    const key = encodeURIComponent((nameOrId ?? '').trim().toLowerCase());
+    const key = encodeURIComponent((nameOrId ?? "").trim().toLowerCase());
 
     return this.http.get<PokeApiDetailResponse>(`${this.baseUrl}/${key}`).pipe(
       map((response) => ({
@@ -56,7 +67,7 @@ export class PokemonService {
         name: response.name,
         types: response.types.map((x) => x.type.name),
         abilities: response.abilities.map((x) => x.ability.name),
-        spriteUrl: response.sprites?.front_default ?? null
+        spriteUrl: response.sprites?.front_default ?? null,
       }))
     );
   }
