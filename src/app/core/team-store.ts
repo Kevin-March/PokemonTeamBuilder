@@ -29,6 +29,11 @@ export class TeamStore {
     const exists = this._team.some(
       (t) => t.name.trim().toLowerCase() === normalized
     );
+    //prevenir que tenga ar en su nombre
+    if (normalized.includes("ar")) {
+      alert("pokemon with ar in name");
+      return;
+    }
 
     if (exists) {
       return;
